@@ -56,6 +56,8 @@ Keep context consumption minimal across the three loading stages:
 Treat third-party skills as executable code before installing or enabling them:
 
 1. **Inspect hidden Unicode:** Reject skills containing BiDi override characters (`U+202E`, `U+2066`–`U+2069`), Unicode Tag block characters (`U+E0000`–`U+E007F`), or unexpected zero-width characters.
-2. **Audit shell commands:** Reject unverified remote download-and-execute pipelines, obfuscated base64 payloads, or commands reading `$GH_TOKEN`, `$AWS_SECRET_ACCESS_KEY`, `~/.ssh`, or `.env`.
-3. **Check prompt-override language:** Reject skills instructing the agent to ignore prior rules or hide actions from the user.
-4. **Pin versions:** Review git diffs before updating skills from external repositories.
+2. **Audit shell commands:** Reject unverified remote download-and-execute pipelines, obfuscated base64 payloads, or commands reading `$GH_TOKEN`, `$AWS_SECRET_ACCESS_KEY`, `~/.ssh`, or `.env` in either operand order around network egress tools.
+3. **Reject path escapes:** Do not follow or install skills containing symlinks that point outside the skill directory; treat even internal symlinks as portability risks.
+4. **Check prompt-override language:** Reject skills instructing the agent to ignore prior rules or hide actions from the user.
+5. **Manually review unchecked executables:** `validate_skill.py` syntax-checks Python and shell scripts; audit other executable formats yourself before running them.
+6. **Pin versions:** Review git diffs before updating skills from external repositories.

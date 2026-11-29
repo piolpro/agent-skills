@@ -17,3 +17,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `api-contract-diff`: OpenAPI 3.x & JSON Schema structural breaking-change detector skill with `scripts/diff_contracts.py`.
 - `skill-authoring`: Official `agentskills.io` spec validator, progressive-disclosure linter, and third-party skill security auditor with `scripts/validate_skill.py`.
 - Hardened GitHub Actions CI workflow (`.github/workflows/ci.yml`) and full stdlib test suite covering all 8 skills.
+- `skill-authoring` security hardening: reverse-order credential-exfil detection, symlink-escape detection, Unicode filename checks, and unchecked-script warnings.
+- Public repository readiness: `SECURITY.md`, Dependabot for GitHub Actions, `CODEOWNERS`, executable script modes, `Makefile` verification targets, Python compilation and CLI smoke-test CI gates.

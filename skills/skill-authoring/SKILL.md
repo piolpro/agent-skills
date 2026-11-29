@@ -15,7 +15,7 @@ Create portable, deterministic, spec-compliant Agent Skills (`SKILL.md`) that wo
 
 ## Available Scripts & References
 
-- `scripts/validate_skill.py` — Validates frontmatter, naming, progressive disclosure budgets, relative links, bundled script syntax, and third-party security red flags (zero dependencies).
+- `scripts/validate_skill.py` — Validates frontmatter, naming, progressive disclosure budgets, relative links, bundled script syntax, and third-party security red flags including hidden Unicode, order-insensitive credential exfiltration, symlink escapes, and unchecked script types (zero dependencies).
 - [Specification & Quality Checklist](references/spec-checklist.md) — Exact frontmatter constraints, description trigger formula, and security audit criteria.
 
 ## Workflow: Creating or Updating a Skill
@@ -48,8 +48,8 @@ Create portable, deterministic, spec-compliant Agent Skills (`SKILL.md`) that wo
    ```bash
    python3 scripts/validate_skill.py --json <path/to/untrusted-skill>
    ```
-2. Read every file under `scripts/` completely before allowing the agent to execute it.
-3. Verify `SKILL.md` does not instruct the agent to conceal output, exfiltrate environment variables, or bypass approval boundaries.
+2. Read every file under `scripts/` completely before allowing the agent to execute it; treat `SCRIPT_UNCHECKED_TYPE` warnings as manual-review requirements, not noise.
+3. Verify `SKILL.md` does not instruct the agent to conceal output, exfiltrate environment variables, follow symlinks outside the skill, or bypass approval boundaries.
 4. Report a clear **SAFE / REVIEW REQUIRED / REJECT** verdict citing exact `file:line` evidence.
 
 ## Gotchas

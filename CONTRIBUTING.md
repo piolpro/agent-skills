@@ -14,10 +14,14 @@ Every skill in `skills/<skill-name>/` should follow these principles:
 
 ## Local Verification Before Opening a PR
 
-Run all three checks and confirm zero failures:
+Run the complete verification suite and confirm zero failures:
 
 ```bash
-python3 skills/skill-authoring/scripts/validate_skill.py --all --strict skills
-python3 skills/github-actions-audit/scripts/audit_workflows.py --path .github/workflows --fail-on low
-python3 -m unittest discover -s tests -v
+make check
 ```
+
+This performs strict skill validation, GitHub Actions auditing, Python compilation, script CLI smoke tests, and the full stdlib test suite. If `make` is unavailable, run the equivalent individual commands from the README.
+
+## Security-Sensitive Changes
+
+Changes to `skill-authoring`'s validator, any credential/shell pattern, or workflow permissions require regression tests that demonstrate both the malicious input and the safe input. Do not add secrets, real tokens, live endpoints, or executable payloads to fixtures.

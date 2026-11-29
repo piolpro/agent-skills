@@ -1,5 +1,9 @@
 # Agent Skills (`piolpro/agent-skills`)
 
+[![CI](https://github.com/piolpro/agent-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/piolpro/agent-skills/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+
 Evidence-first AI Agent Skills (`SKILL.md`) built to the open [agentskills.io](https://agentskills.io/specification) specification — designed for **Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, Windsurf, OpenCode, and Antigravity**.
 
 Instead of bloated prose prompts that make models guess, every skill in this repository combines:
@@ -67,6 +71,13 @@ python3 skills/skill-authoring/scripts/validate_skill.py --all --strict skills/
 This repository validates itself on every commit with zero external runtime dependencies:
 
 ```bash
+# Run the complete local verification suite
+make check
+```
+
+`make check` performs five gates: strict `agentskills.io` validation, GitHub Actions self-audit, Python compilation, CLI `--help` smoke tests for every bundled script, and the full unit/integration suite. The individual commands are:
+
+```bash
 # 1. Strictly validate all 8 skills against agentskills.io rules + security lint
 python3 skills/skill-authoring/scripts/validate_skill.py --all --strict skills
 
@@ -76,6 +87,16 @@ python3 skills/github-actions-audit/scripts/audit_workflows.py --path .github/wo
 # 3. Run the full unit & integration test suite (works with stdlib unittest or pytest)
 python3 -m unittest discover -s tests -v
 ```
+
+## Security
+
+Treat third-party Agent Skills as executable code. Before installing one, audit it with the bundled validator:
+
+```bash
+python3 skills/skill-authoring/scripts/validate_skill.py --strict /path/to/untrusted-skill
+```
+
+The validator checks hidden Unicode, prompt-override phrases, pipe-to-shell installers, credential exfiltration patterns, and symlinks escaping the skill directory. See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
 ## Contributing
 

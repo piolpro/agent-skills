@@ -92,6 +92,15 @@ EXFIL_PATTERNS = [
     ),
 ]
 
+# Order-insensitive same-line companion to EXFIL_PATTERNS. This catches forms
+# where reading a sensitive artifact appears before the network egress command.
+NETWORK_TOOL_RE = re.compile(r"\b(?:curl|wget|nc|ncat|netcat)\b", re.IGNORECASE)
+SENSITIVE_ARTIFACT_RE = re.compile(
+    r"(?:\$(?:\{)?(?:AWS_SECRET_ACCESS_KEY|GH_TOKEN|GITHUB_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY)"
+    r"|~?/\.ssh/id_|/\.env\b|/etc/shadow)",
+    re.IGNORECASE,
+)
+
 MD_LINK_RE = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
 
 
@@ -672,6 +681,18 @@ def _check_scripts(skill_dir: Path) -> tuple[list[Issue], list[Issue], int]:
                             file=rel,
                         )
                     )
+        else:
+            warnings.append(
+                Issue(
+                    "warning",
+                    "SCRIPT_UNCHECKED_TYPE",
+                    (
+                        f"Bundled script type '{path.suffix or path.name}' is not syntax-checked "
+                        "by the validator; audit it manually"
+                    ),
+                    file=rel,
+                )
+            )
     return errors, warnings, count
 
 
@@ -679,9 +700,87 @@ def _check_security(skill_dir: Path) -> tuple[list[Issue], list[Issue]]:
     errors: list[Issue] = []
     warnings: list[Issue] = []
     text_exts = {".md", ".txt", ".py", ".sh", ".js", ".ts", ".json", ".yaml", ".yml", ".toml"}
+    skill_root = skill_dir.resolve()
+
+    # Symlinks can silently expose files outside an otherwise self-contained
+    # skill. Never follow them while auditing; flag escapes as errors and even
+    # internal links as portability warnings.
+    for root, dirs, files in os.walk(skill_dir, followlinks=False):
+        root_path = Path(root)
+        for name in sorted([*dirs, *files]):
+            entry = root_path / name
+            rel_name = str(entry.relative_to(skill_dir))
+
+            for ch in name:
+                cp = ord(ch)
+                if ch in BIDI_CHARS:
+                    errors.append(
+                        Issue(
+                            "error",
+                            "SEC_BIDI_UNICODE",
+                            f"Bidirectional control character U+{cp:04X} in filename",
+                            file=rel_name,
+                        )
+                    )
+                    break
+                if 0xE0000 <= cp <= 0xE007F:
+                    errors.append(
+                        Issue(
+                            "error",
+                            "SEC_TAG_UNICODE",
+                            f"Invisible Unicode Tag character U+{cp:05X} in filename",
+                            file=rel_name,
+                        )
+                    )
+                    break
+                if ch in ZERO_WIDTH_CHARS:
+                    warnings.append(
+                        Issue(
+                            "warning",
+                            "SEC_ZERO_WIDTH_UNICODE",
+                            f"Zero-width character U+{cp:04X} in filename",
+                            file=rel_name,
+                        )
+                    )
+                    break
+
+            if not entry.is_symlink():
+                continue
+            try:
+                link_target = os.readlink(entry)
+                target = (
+                    Path(link_target)
+                    if os.path.isabs(link_target)
+                    else (entry.parent / link_target).resolve(strict=False)
+                )
+            except OSError as exc:
+                errors.append(
+                    Issue("error", "SEC_SYMLINK_ESCAPE", f"Unreadable symlink: {exc}", file=rel_name)
+                )
+                continue
+            try:
+                target.relative_to(skill_root)
+            except ValueError:
+                errors.append(
+                    Issue(
+                        "error",
+                        "SEC_SYMLINK_ESCAPE",
+                        f"Symlink points outside the skill directory to '{target}'",
+                        file=rel_name,
+                    )
+                )
+            else:
+                warnings.append(
+                    Issue(
+                        "warning",
+                        "SEC_SYMLINK_PORTABILITY",
+                        "Internal symlink may be lost or behave differently when the skill is copied or installed",
+                        file=rel_name,
+                    )
+                )
 
     for path in sorted(skill_dir.rglob("*")):
-        if not path.is_file() or "__pycache__" in path.parts:
+        if path.is_symlink() or not path.is_file() or "__pycache__" in path.parts:
             continue
         if path.suffix.lower() not in text_exts and path.name != "SKILL.md":
             continue
@@ -754,18 +853,20 @@ def _check_security(skill_dir: Path) -> tuple[list[Issue], list[Issue]]:
                         line=line_no,
                     )
                 )
-            for pat in EXFIL_PATTERNS:
-                if pat.search(line):
-                    errors.append(
-                        Issue(
-                            "error",
-                            "SEC_CREDENTIAL_EXFIL",
-                            "Potential credential exfiltration command detected",
-                            file=rel,
-                            line=line_no,
-                        )
+            exfil_match = any(pat.search(line) for pat in EXFIL_PATTERNS)
+            order_insensitive_match = bool(
+                NETWORK_TOOL_RE.search(line) and SENSITIVE_ARTIFACT_RE.search(line)
+            )
+            if exfil_match or order_insensitive_match:
+                errors.append(
+                    Issue(
+                        "error",
+                        "SEC_CREDENTIAL_EXFIL",
+                        "Potential credential exfiltration command detected",
+                        file=rel,
+                        line=line_no,
                     )
-                    break
+                )
 
     return errors, warnings
 

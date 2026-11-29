@@ -6,6 +6,28 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development",
+  "Topic :: Software Development :: Quality Assurance",
+]
+keywords = ["agent-skills", "ai-agents", "code-review", "security", "testing"]
+
+[project.urls]
+Homepage = "https://github.com/piolpro/agent-skills"
+Repository = "https://github.com/piolpro/agent-skills"
+Issues = "https://github.com/piolpro/agent-skills/issues"
+Changelog = "https://github.com/piolpro/agent-skills/blob/main/CHANGELOG.md"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
