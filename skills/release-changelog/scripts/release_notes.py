@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 SEMVER_TAG_RE = re.compile(
-    r"^(v)?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"^(v)?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
     r"(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
     r"(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$"
 )
@@ -105,7 +105,8 @@ def _run_git(repo: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
 
 def parse_semver(raw: str) -> SemVer | None:
     m = SEMVER_TAG_RE.match(raw.strip())
-    if not m:
+    if not m or any(part.isdigit() and len(part) > 1 and part.startswith("0")
+                    for part in (m.group(5) or "").split(".")):
         return None
     return SemVer(
         prefix=m.group(1) or "",
@@ -391,6 +392,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="Shorthand for --format json")
     args = parser.parse_args(argv)
 
+    if args.override_version is not None and not parse_semver(args.override_version):
+        parser.error("--version must be a valid semantic version (optional v prefix)")
     repo = Path(args.repo).resolve()
     check = _run_git(repo, ["rev-parse", "--is-inside-work-tree"])
     if check.returncode != 0:
